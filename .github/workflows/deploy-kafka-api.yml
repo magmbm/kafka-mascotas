@@ -19,10 +19,12 @@ jobs:
       - name: Checkout del código
         uses: actions/checkout@v4
 
+      # O.P Enciende la EC2 si estaba parada y resuelve su IP real por si cambio al reiniciar (opcional: crea la variable EC2_INSTANCE_ID).
+
       - name: Copy files to EC2
         uses: appleboy/scp-action@v1
         with:
-          host: ${{ vars.TARGET_HOST_IP }}
+          host: ${{ steps.ec2.outputs.host || vars.TARGET_HOST_IP }}
           username: ec2-user
           key: ${{ secrets.EC2_SSH_KEY }}
           source: "docker-compose.yml,mascotas-kafka/**,consumers/**"
@@ -37,57 +39,60 @@ jobs:
           AWS_DEFAULT_REGION: ${{ secrets.AWS_REGION || 'us-east-1' }}
         uses: appleboy/ssh-action@v1.0.3
         with:
-          host: ${{ vars.TARGET_HOST_IP }}
+          host: ${{ steps.ec2.outputs.host || vars.TARGET_HOST_IP }}
           username: ec2-user
           key: ${{ secrets.EC2_SSH_KEY }}
           port: 22
           script_stop: true
           envs: TARGET_HOST_IP,AWS_ACCESS_KEY_ID,AWS_SECRET_ACCESS_KEY,AWS_SESSION_TOKEN,AWS_DEFAULT_REGION
           script: |
+            set -e
+
             # 1. Configurar 2 GB de Swap si aún no existe (evita congelamientos por falta de RAM)
             if [ ! -f /swapfile ]; then
                 echo "Creando archivo Swap de 2GB..."
                 sudo dd if=/dev/zero of=/swapfile bs=128M count=16
                 sudo chmod 600 /swapfile
                 sudo mkswap /swapfile
-                sudo swapon /swapfile
                 echo '/swapfile swap swap defaults 0 0' | sudo tee -a /etc/fstab
             fi
+            # O.P Activa el swap tambien si el archivo ya existia pero no estaba montado.
+            sudo swapon /swapfile 2>/dev/null || true
 
-            # 2. Instalar Docker si no está presente
-            if ! command -v docker &> /dev/null; then
+            # 2. Instalar Docker si no está presente y dejar el servicio siempre activo
+            if ! command -v docker >/dev/null 2>&1; then
                 echo "Docker no está instalado. Iniciando instalación..."
                 sudo dnf update -y
                 sudo dnf install -y docker
-                sudo systemctl start docker
-                sudo systemctl enable docker
                 sudo usermod -aG docker ec2-user
             fi
+            sudo systemctl start docker
+            sudo systemctl enable docker
 
-            # 3. Instalar Docker Compose v2 (sin sudo en ~/.docker para mantener permisos de ec2-user)
-            if ! docker compose version &> /dev/null; then
-                echo "Instalando plugin Docker Compose..."
-                mkdir -p ~/.docker/cli-plugins/
-                curl -SL https://github.com/docker/compose/releases/latest/download/docker-compose-linux-$(uname -m) -o ~/.docker/cli-plugins/docker-compose
-                chmod +x ~/.docker/cli-plugins/docker-compose
+            # O.P Instala compose y buildx en la ruta global para que 'sudo docker' encuentre ambos plugins.
+            sudo mkdir -p /usr/local/lib/docker/cli-plugins
+            ARCH=$(uname -m)
+            case "$ARCH" in
+              x86_64)        COMPOSE_ARCH="x86_64";  BUILDX_ARCH="amd64" ;;
+              aarch64|arm64) COMPOSE_ARCH="aarch64"; BUILDX_ARCH="arm64" ;;
+              *) echo "Arquitectura no soportada: $ARCH"; exit 1 ;;
+            esac
+
+            # O.P Fija buildx v0.19.3 (>= 0.17) y usa curl -fSL para fallar si la descarga no es real.
+            sudo curl -fSL "https://github.com/docker/compose/releases/latest/download/docker-compose-linux-${COMPOSE_ARCH}" -o /usr/local/lib/docker/cli-plugins/docker-compose
+            sudo curl -fSL "https://github.com/docker/buildx/releases/download/v0.19.3/buildx-v0.19.3.linux-${BUILDX_ARCH}" -o /usr/local/lib/docker/cli-plugins/docker-buildx
+            sudo chmod +x /usr/local/lib/docker/cli-plugins/docker-compose /usr/local/lib/docker/cli-plugins/docker-buildx
+
+            # O.P Verifica los plugins antes de construir para fallar aqui con un mensaje claro.
+            sudo docker compose version
+            sudo docker buildx version
+
+            # 3. Instalar AWS CLI si no está presente
+            if ! command -v aws >/dev/null 2>&1; then
+              curl -fsSL https://awscli.amazonaws.com/v2/install.sh | bash
             fi
 
-            # 4. Instalar o actualizar Docker Buildx (>= 0.17.0)
-            if ! docker buildx version 2>/dev/null | grep -qE "v0\.(1[7-9]|[2-9][0-9])\."; then
-                echo "Instalando plugin Docker Buildx..."
-                mkdir -p ~/.docker/cli-plugins/
-                ARCH=$(uname -m)
-                [ "$ARCH" = "x86_64" ] && BUILDX_ARCH="amd64" || BUILDX_ARCH="arm64"
-                curl -SL "https://github.com/docker/buildx/releases/download/v0.19.3/buildx-v0.19.3.linux-${BUILDX_ARCH}" -o ~/.docker/cli-plugins/docker-buildx
-                chmod +x ~/.docker/cli-plugins/docker-buildx
-            fi
-
-            # 5. Instalar AWS CLI si no está presente
-            if ! command -v aws &> /dev/null; then
-                curl -fsSL https://awscli.amazonaws.com/v2/install.sh | bash
-            fi
-
-            # 6. Configurar credenciales de AWS
+            # 4. Configurar credenciales de AWS
             mkdir -p ~/.aws
 
             cat << EOF > ~/.aws/credentials
@@ -104,5 +109,6 @@ jobs:
 
             chmod 600 ~/.aws/credentials ~/.aws/config
 
-            # 7. Construir y levantar contenedores
-            docker compose up --build -d
+            # O.P Ejecuta compose con sudo desde el directorio del proyecto (asesora el daemon y los plugins globales).
+            cd /home/ec2-user
+            sudo docker compose up --build -d
