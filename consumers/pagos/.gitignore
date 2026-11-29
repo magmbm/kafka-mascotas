@@ -1,0 +1,3 @@
+# O.P Evita volver a versionar dependencias ni codigo compilado.
+node_modules/
+js/

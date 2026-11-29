@@ -15,6 +15,9 @@ services:
       # Productor kafka: publica en el topico "pagos" (endpoint /topic-test)
       KAFKA_BOOTSTRAP_SERVERS: kafka:9092
       # DynamoDB (solo lectura): endpoint GET /mensajes
+    # O.P Monta ~/.aws de la EC2 para que la API lea DynamoDB desde el contenedor.
+    volumes:
+      - /home/ec2-user/.aws:/root/.aws:ro
 
   # ---------------------------------------------------- consumers (Node + Express)
   # Cada uno consume el topico "pagos" con su PROPIO grupo (fan-out: reciben todos
@@ -81,6 +84,12 @@ services:
       KAFKA_BOOTSTRAP_SERVERS: kafka:9092
       KAFKA_GROUP_ID: pagos
       KAFKA_TOPIC: pagos
+      # O.P Pasa la region al SDK v3 de Node (antes usaba us-east-2 hardcodeado).
+      AWS_REGION: us-east-1
+      AWS_DEFAULT_REGION: us-east-1
+    # O.P Monta las credenciales ~/.aws de la EC2 dentro del contenedor (usuario root).
+    volumes:
+      - /home/ec2-user/.aws:/root/.aws:ro
 
   ## ---------------------------------------------------- kafka (KRaft, sin Zookeeper)
   kafka:

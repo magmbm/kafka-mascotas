@@ -1,11 +1,16 @@
-FROM node:alpine
+# O.P Fija Node 22 para que el build sea reproducible en la EC2.
+FROM node:22-alpine
 
 WORKDIR /consumers
 
-COPY package.json .
+# O.P Copia tambien el lockfile y usa npm ci para instalar versiones exactas.
+COPY package.json package-lock.json ./
+RUN npm ci
 
-RUN npm i
-
+# O.P El .dockerignore evita que node_modules de macOS sobrescriba los binarios de Linux.
 COPY . .
-RUN ./node_mules/.bin/tsc
+
+# O.P Corrige el typo node_mules -> node_modules que causaba el exit code 127.
+RUN ./node_modules/.bin/tsc -p tsconfig.json
+
 CMD ["node", "./js/server.js"]
