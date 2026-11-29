@@ -51,6 +51,9 @@ jobs:
                 sudo systemctl start docker
                 sudo systemctl enable docker
                 sudo usermod -aG docker ec2-user
+                mkdir -p ~/.docker/cli-plugins/
+                sudo curl -SL https://github.com/docker/compose/releases/latest/download/docker-compose-linux-$(uname -m) -o ~/.docker/cli-plugins/docker-compose
+                sudo chmod +x ~/.docker/cli-plugins/docker-compose
             fi
 
             if ! command --version aws &> /dev/null; then
