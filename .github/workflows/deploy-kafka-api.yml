@@ -31,7 +31,7 @@ jobs:
           username: ec2-user                 
           key: ${{ secrets.EC2_SSH_KEY }}    
           port: 22
-          envs: TARGET_HOST_IP
+          envs: TARGET_HOST_IP,AWS_ACCESS_KEY_ID,AWS_SECRET_ACCESS_KEY,AWS_SESSION_TOKEN,AWS_DEFAULT_REGION
           script: |
 
             if ! command -v docker &> /dev/null; then
@@ -50,11 +50,18 @@ jobs:
             echo $(ls -la ~)
             mkdir -p ~/.aws
 
-            echo "$AWS_ACCESS_KEY_ID"
-            echo "$TARGET_HOST_IP"
-            echo "[default]" > ~/.aws/credentials
-            echo "aws_access_key_id=$AWS_ACCESS_KEY_ID" >> ~/.aws/credentials
-            echo "$TARGET_HOST_IP" >> ~/.aws/credentials
-            echo "aws_secret_access_key=$AWS_SECRET_ACCESS_KEY" >> ~/.aws/credentials
-            echo "aws_session_token=$AWS_SESSION_TOKEN" >> ~/.aws/credentials
+            cat << EOF > ~/.aws/credentials
+            [default]
+            aws_access_key_id = ${AWS_ACCESS_KEY_ID}
+            aws_secret_access_key = ${AWS_SECRET_ACCESS_KEY}
+            aws_session_token = ${AWS_SESSION_TOKEN}
+            EOF
+
+            cat << EOF > ~/.aws/config
+            [default]
+            region = ${AWS_DEFAULT_REGION}
+            EOF
+
+            # Restringe los permisos del archivo por seguridad
+            chmod 600 ~/.aws/credentials ~/.aws/config
 
