@@ -19,6 +19,12 @@ jobs:
         uses: actions/checkout@v4
 
       - name: Deploy to EC2 Instance
+        env:
+          TARGET_HOST_IP: ${{ vars.TARGET_HOST_IP }}
+          AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          AWS_SESSION_TOKEN: ${{ secrets.AWS_SESSION_TOKEN }}
+          AWS_DEFAULT_REGION: ${{ secrets.AWS_REGION || 'us-east-1' }}
         uses: appleboy/ssh-action@v1.0.3
         with:
           host: ${{ vars.TARGET_HOST_IP }}  
@@ -52,9 +58,3 @@ jobs:
             echo "aws_secret_access_key=$AWS_SECRET_ACCESS_KEY" >> ~/.aws/credentials
             echo "aws_session_token=$AWS_SESSION_TOKEN" >> ~/.aws/credentials
 
-        env:
-          TARGET_HOST_IP: ${{ vars.TARGET_HOST_IP }}
-          AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_ID }}
-          AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
-          AWS_SESSION_TOKEN: ${{ secrets.AWS_SESSION_TOKEN }}
-          AWS_DEFAULT_REGION: ${{ secrets.AWS_REGION || 'us-east-1' }}
