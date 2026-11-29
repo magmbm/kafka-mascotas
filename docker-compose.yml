@@ -82,7 +82,7 @@ services:
       KAFKA_GROUP_ID: pagos
       KAFKA_TOPIC: pagos
 
-  # ---------------------------------------------------- kafka (KRaft, sin Zookeeper)
+  ## ---------------------------------------------------- kafka (KRaft, sin Zookeeper)
   kafka:
     image: apache/kafka:3.9.0
     container_name: kafka
