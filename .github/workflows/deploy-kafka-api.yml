@@ -53,6 +53,13 @@ jobs:
                 sudo usermod -aG docker ec2-user
             fi
 
+            if ! docker compose version &> /dev/null; then
+              echo "Instalando plugin Docker Compose..."
+              mkdir -p ~/.docker/cli-plugins/
+              curl -SL https://github.com/docker/compose/releases/latest/download/docker-compose-linux-$(uname -m) -o ~/.docker/cli-plugins/docker-compose
+              chmod +x ~/.docker/cli-plugins/docker-compose
+            fi
+
             if ! command --version aws &> /dev/null; then
               curl -fsSL https://awscli.amazonaws.com/v2/install.sh | bash
             fi
