@@ -24,7 +24,7 @@ jobs:
       - name: Copy files to EC2
         uses: appleboy/scp-action@v1
         with:
-          host: ${{ steps.ec2.outputs.host || vars.TARGET_HOST_IP }}
+          host: ${{ vars.TARGET_HOST_IP }}
           username: ec2-user
           key: ${{ secrets.EC2_SSH_KEY }}
           source: "docker-compose.yml,mascotas-kafka/**,consumers/**"
@@ -43,7 +43,8 @@ jobs:
           username: ec2-user
           key: ${{ secrets.EC2_SSH_KEY }}
           port: 22
-          script_stop: true
+          # O.P No usar script_stop: el action inyecta un `; if ...; fi;` tras CADA línea,
+          # lo que rompe bloques `case`/`if` y heredocs. `set -e` al inicio ya detiene ante errores.
           envs: TARGET_HOST_IP,AWS_ACCESS_KEY_ID,AWS_SECRET_ACCESS_KEY,AWS_SESSION_TOKEN,AWS_DEFAULT_REGION
           script: |
             set -e
