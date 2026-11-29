@@ -15,11 +15,6 @@ services:
       # Productor kafka: publica en el topico "pagos" (endpoint /topic-test)
       KAFKA_BOOTSTRAP_SERVERS: kafka:9092
       # DynamoDB (solo lectura): endpoint GET /mensajes
-      AWS_REGION: us-east-1
-      AWS_DEFAULT_REGION: us-east-1
-      AWS_ACCESS_KEY_ID: ${AWS_ACCESS_KEY_ID:-}
-      AWS_SECRET_ACCESS_KEY: ${AWS_SECRET_ACCESS_KEY:-}
-      AWS_SESSION_TOKEN: ${AWS_SESSION_TOKEN:-}
 
   # ---------------------------------------------------- consumers (Node + Express)
   # Cada uno consume el topico "pagos" con su PROPIO grupo (fan-out: reciben todos
@@ -70,28 +65,23 @@ services:
 #      AWS_SECRET_ACCESS_KEY: ${AWS_SECRET_ACCESS_KEY:-}
 #      AWS_SESSION_TOKEN: ${AWS_SESSION_TOKEN:-}
 #
-#  consumer-pagos:
-#    build:
-#      context: ./services/consumer-pagos
-#    image: proyecto-final/consumer-pagos:latest
-#    container_name: consumer-pagos
-#    restart: unless-stopped
-#    depends_on:
-#      - kafka
-#    ports:
-#      - "8083:8083"
-#    environment:
-#      SERVICE_NAME: consumer-pagos
-#      PORT: 8083
-#      KAFKA_BOOTSTRAP_SERVERS: kafka:9092
-#      KAFKA_GROUP_ID: pagos
-#      KAFKA_TOPIC: pagos
-#      AWS_REGION: us-east-1
-#      AWS_DEFAULT_REGION: us-east-1
-#      AWS_ACCESS_KEY_ID: ${AWS_ACCESS_KEY_ID:-}
-#      AWS_SECRET_ACCESS_KEY: ${AWS_SECRET_ACCESS_KEY:-}
-#      AWS_SESSION_TOKEN: ${AWS_SESSION_TOKEN:-}
-#
+  consumer-pagos:
+    build:
+      context: ./consumers/pagos
+    image: mascotas-kafka/consumer-pagos:latest
+    container_name: consumer-pagos
+    restart: unless-stopped
+    depends_on:
+      - kafka
+    ports:
+      - "8083:8083"
+    environment:
+      SERVICE_NAME: consumer-pagos
+      PORT: 8083
+      KAFKA_BOOTSTRAP_SERVERS: kafka:9092
+      KAFKA_GROUP_ID: pagos
+      KAFKA_TOPIC: pagos
+
 #  # ---------------------------------------------------- kafka (KRaft, sin Zookeeper)
   kafka:
     image: apache/kafka:3.9.0

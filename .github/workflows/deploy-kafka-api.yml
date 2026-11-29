@@ -9,6 +9,7 @@ on:
     paths:
       - 'docker-compose.yml'
       - 'mascotas-kafka/**'
+      - 'consumers/**'
 
 jobs:
   deploy-lambda:
@@ -24,7 +25,7 @@ jobs:
           host: ${{ vars.TARGET_HOST_IP }}
           username: ec2-user
           key: ${{ secrets.EC2_SSH_KEY }}
-          source: "docker-compose.yml,mascotas-kafka/**"
+          source: "docker-compose.yml,mascotas-kafka/**,consumers/**"
           target: /home/ec2-user
 
       - name: Deploy to EC2 Instance
@@ -73,5 +74,7 @@ jobs:
 
             # Restringe los permisos del archivo por seguridad
             chmod 600 ~/.aws/credentials ~/.aws/config
+
+            docker compose up --build -d
 
 
