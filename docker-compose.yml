@@ -14,10 +14,16 @@ services:
     environment:
       # Productor kafka: publica en el topico "pagos" (endpoint /topic-test)
       KAFKA_BOOTSTRAP_SERVERS: kafka:9092
-      # DynamoDB (solo lectura): endpoint GET /mensajes
-    # O.P Monta ~/.aws de la EC2 para que la API lea DynamoDB desde el contenedor.
-    volumes:
-      - /home/ec2-user/.aws:/root/.aws:ro
+      # DynamoDB (solo lectura): endpoint GET /api/pagos/listar.
+      # O.P El SDK v2 lee AWS_* antes que ~/.aws/credentials. El deploy inyecta
+      # los valores vigentes en cada `docker compose up`, sin escribirlos en disco.
+      AWS_ACCESS_KEY_ID: ${AWS_ACCESS_KEY_ID:-}
+      AWS_SECRET_ACCESS_KEY: ${AWS_SECRET_ACCESS_KEY:-}
+      AWS_SESSION_TOKEN: ${AWS_SESSION_TOKEN:-}
+      AWS_REGION: ${AWS_DEFAULT_REGION:-us-east-1}
+      AWS_DEFAULT_REGION: ${AWS_DEFAULT_REGION:-us-east-1}
+      # Spring Boot relaxed binding -> app.dynamodb.region (sin tocar el codigo Java).
+      APP_DYNAMODB_REGION: ${AWS_DEFAULT_REGION:-us-east-1}
 
   # ---------------------------------------------------- consumers (Node + Express)
   # Cada uno consume el topico "pagos" con su PROPIO grupo (fan-out: reciben todos
