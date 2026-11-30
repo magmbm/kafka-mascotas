@@ -74,29 +74,29 @@ services:
 #      AWS_SECRET_ACCESS_KEY: ${AWS_SECRET_ACCESS_KEY:-}
 #      AWS_SESSION_TOKEN: ${AWS_SESSION_TOKEN:-}
 #
-#  consumer-pagos:
-#    build:
-#      context: ./consumers/pagos
-#    image: mascotas-kafka/consumer-pagos:latest
-#    container_name: consumer-pagos
-#    restart: unless-stopped
-#    depends_on:
-#      - kafka
-#    ports:
-#      - "8083:8083"
-#    environment:
-#      SERVICE_NAME: consumer-pagos
-#      PORT: 8083
-#      KAFKA_BOOTSTRAP_SERVERS: kafka:9092
-#      KAFKA_GROUP_ID: pagos
-#      KAFKA_TOPIC: pagos
-#      # O.P Pasa la region al SDK v3 de Node (antes usaba us-east-2 hardcodeado).
-#      AWS_REGION: us-east-1
-#      AWS_DEFAULT_REGION: us-east-1
-#    # O.P Monta las credenciales ~/.aws de la EC2 dentro del contenedor (usuario root).
-#    volumes:
-#      - /home/ec2-user/.aws:/root/.aws:ro
-#
+  consumer-pagos:
+    build:
+      context: ./consumers/pagos
+    image: mascotas-kafka/consumer-pagos:latest
+    container_name: consumer-pagos
+    restart: unless-stopped
+    depends_on:
+      - kafka
+    ports:
+      - "8083:8083"
+    environment:
+      SERVICE_NAME: consumer-pagos
+      PORT: 8083
+      KAFKA_BOOTSTRAP_SERVERS: kafka:9092
+      KAFKA_GROUP_ID: pagos
+      KAFKA_TOPIC: pagos
+      # O.P Pasa la region al SDK v3 de Node (antes usaba us-east-2 hardcodeado).
+      AWS_REGION: us-east-1
+      AWS_DEFAULT_REGION: us-east-1
+    # O.P Monta las credenciales ~/.aws de la EC2 dentro del contenedor (usuario root).
+    volumes:
+      - /home/ec2-user/.aws:/root/.aws:ro
+
   ## ---------------------------------------------------- kafka (KRaft, sin Zookeeper)
   kafka:
     image: apache/kafka:3.9.0
