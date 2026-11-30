@@ -16,7 +16,7 @@ import org.springframework.web.bind.annotation.RestController;
  * Endpoint de prueba del flujo kafka: publica un mensaje en el topico "pagos"
  * y responde con la confirmacion (particion/offset).
  *
- *   GET /topic-test?msj=test
+ *   GET /topic-test?msj=test   (tambien acepta ?msg=test)
  *
  * Los 3 consumers (grupos analiticas/notificaciones/pagos) reciben una copia
  * del mensaje (fan-out) y lo loguean en consola.
@@ -35,10 +35,16 @@ public class TopicTestController {
     }
 
     @GetMapping("/topic-test")
-    public Map<String, Object> topicTest(@RequestParam(defaultValue = "test") String msj) throws Exception {
+    public Map<String, Object> topicTest(
+            @RequestParam(name = "msj", required = false) String msj,
+            @RequestParam(name = "msg", required = false) String msg) throws Exception {
+        // Acepta ambos nombres para no depender de como se llame el parametro.
+        String texto = (msg != null && !msg.isBlank()) ? msg
+                : (msj != null && !msj.isBlank()) ? msj : "test";
+
         // payload JSON con metadatos (formato acordado, ver README)
         Map<String, String> payload = Map.of(
-                "mensaje", msj,
+                "mensaje", texto,
                 "origen", "api",
                 "fecha", Instant.now().toString());
         String json = objectMapper.writeValueAsString(payload);
@@ -51,7 +57,7 @@ public class TopicTestController {
         response.put("topico", TOPIC);
         response.put("particion", result.getRecordMetadata().partition());
         response.put("offset", result.getRecordMetadata().offset());
-        response.put("mensaje", msj);
+        response.put("mensaje", texto);
         return response;
     }
 } 
