@@ -59,6 +59,7 @@ async function connectWithRetry(): Promise<void> {
             },
             ConditionExpression: "attribute_not_exists(id_pago)",
           };
+          console.log(params);
           console.log(message.value.toString());
           try {
             await dynamoDBClient.send(new PutItemCommand(params));
