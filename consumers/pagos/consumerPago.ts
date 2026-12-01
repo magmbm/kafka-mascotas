@@ -38,7 +38,7 @@ async function connectWithRetry(): Promise<void> {
       // O.P fromBeginning=true evita perder mensajes enviados antes de que el consumidor este listo.
       await consumer.subscribe({ topic: KAFKA_TOPIC, fromBeginning: true });
       await consumer.run({
-        eachMessage: async ({ topic, partition, message }: any) => {
+        eachMessage: async ({ topic, partition, message } : { topic : string, partition : object, message : any}) => {
           log(
             `kafka <- topic=${topic} grupo=${KAFKA_GROUP_ID} ` +
               `partition=${partition} offset=${message.offset} ` +
@@ -52,7 +52,7 @@ async function connectWithRetry(): Promise<void> {
             Item: {
               id_pago : { S : pk },
               //mensaje: { S: message.value.toString() },
-              origen: { S: message.value.toString()["origen"] },
+              origen: { S: message.value.toString() },
               monto: { N: message.value },
               pk : { N : "4" }
               //fecha: { S: new Date().toISOString() },
