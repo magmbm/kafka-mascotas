@@ -51,12 +51,14 @@ async function connectWithRetry(): Promise<void> {
             TableName: KAFKA_GROUP_ID, // tabla con el nombre del grupo (pagos/notificaciones/analiticas)
             Item: {
               PK: { S: pk },
+              id_pago : { S: message.value.id_pago },
               mensaje: { S: message.value.toString() },
               origen: { S: "api" },
               fecha: { S: new Date().toISOString() },
             },
             ConditionExpression: "attribute_not_exists(PK)",
           };
+          console.log(params.Item);
           try {
             await dynamoDBClient.send(new PutItemCommand(params));
             log(`guardado en dynamodb: tabla=${KAFKA_GROUP_ID} pk=${pk}`);
