@@ -93,6 +93,9 @@ services:
       # O.P Pasa la region al SDK v3 de Node (antes usaba us-east-2 hardcodeado).
       AWS_REGION: us-east-1
       AWS_DEFAULT_REGION: us-east-1
+      AWS_ACCESS_KEY_ID: ${AWS_ACCESS_KEY_ID:-}
+      AWS_SECRET_ACCESS_KEY: ${AWS_SECRET_ACCESS_KEY:-}
+      AWS_SESSION_TOKEN: ${AWS_SESSION_TOKEN:-}
     # O.P Monta las credenciales ~/.aws de la EC2 dentro del contenedor (usuario root).
     volumes:
       - /home/ec2-user/.aws:/root/.aws:ro

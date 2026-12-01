@@ -19,7 +19,6 @@ jobs:
       - name: Checkout del código
         uses: actions/checkout@v4
 
-      # O.P Enciende la EC2 si estaba parada y resuelve su IP real por si cambio al reiniciar (opcional: crea la variable EC2_INSTANCE_ID).
 
       - name: Copy files to EC2
         uses: appleboy/scp-action@v1
