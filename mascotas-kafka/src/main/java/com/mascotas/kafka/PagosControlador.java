@@ -57,6 +57,7 @@ public class PagosControlador {
 
         // payload JSON con metadatos (formato acordado, ver README)
         Map<String, String> payload = Map.of(
+                "id_pago", "pagoID",
                 "monto", monto.toString(),
                 "origen", "citas",
                 "fecha", Instant.now().toString());
