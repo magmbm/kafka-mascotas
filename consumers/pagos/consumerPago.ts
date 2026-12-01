@@ -44,7 +44,7 @@ async function connectWithRetry(): Promise<void> {
               `partition=${partition} offset=${message.offset} ` +
               `mensaje=${message.value.toString()}`
           );
-
+          const mensaje= JSON.parse(message.value.toString());
           // O.P Persistencia idempotente: PK unica = topico-particion-offset.
           const pk = `${topic}-${partition}-${message.offset}`;
           const params = {
@@ -52,8 +52,8 @@ async function connectWithRetry(): Promise<void> {
             Item: {
               id_pago : { S : pk },
               //mensaje: { S: message.value.toString() },
-              origen: { S: message.value.toString() },
-              monto: { N: message.value },
+              origen: { S: mensaje["origen"] },
+              monto: { N: mensaje["monto"] },
               pk : { N : "4" }
               //fecha: { S: new Date().toISOString() },
             },
