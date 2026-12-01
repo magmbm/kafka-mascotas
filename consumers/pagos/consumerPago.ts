@@ -50,11 +50,10 @@ async function connectWithRetry(): Promise<void> {
           const params = {
             TableName: KAFKA_GROUP_ID, // tabla con el nombre del grupo (pagos/notificaciones/analiticas)
             Item: {
-              //PK: { S: pk },
-              id_pago : { S : "pagoID" },
+              id_pago : { S : pk },
               //mensaje: { S: message.value.toString() },
-              origen: { S: "api" },
-              monto: { N: "67990" },
+              origen: { S: message.value },
+              monto: { N: message.value },
               pk : { N : "4" }
               //fecha: { S: new Date().toISOString() },
             },
