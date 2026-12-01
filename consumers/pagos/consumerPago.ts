@@ -52,14 +52,14 @@ async function connectWithRetry(): Promise<void> {
             Item: {
               id_pago : { S : pk },
               //mensaje: { S: message.value.toString() },
-              origen: { S: message.value },
+              origen: { S: message.value.toString()["origen"] },
               monto: { N: message.value },
               pk : { N : "4" }
               //fecha: { S: new Date().toISOString() },
             },
             ConditionExpression: "attribute_not_exists(id_pago)",
           };
-          console.log(message);
+          console.log(message.value.toString());
           try {
             await dynamoDBClient.send(new PutItemCommand(params));
             log(`guardado en dynamodb: tabla=${KAFKA_GROUP_ID} pk=${pk}`);
