@@ -52,8 +52,10 @@ async function connectWithRetry(): Promise<void> {
             Item: {
               //PK: { S: pk },
               id_pago : "pagoID",
-              mensaje: { S: message.value.toString() },
+              //mensaje: { S: message.value.toString() },
               origen: { S: "api" },
+              monto: { N: 67990 },
+              pk : { N : 4}
               //fecha: { S: new Date().toISOString() },
             },
             ConditionExpression: "attribute_not_exists(PK)",
