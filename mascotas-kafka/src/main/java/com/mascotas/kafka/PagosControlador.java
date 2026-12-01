@@ -5,11 +5,17 @@ import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.TimeUnit;
+import java.time.Instant;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.kafka.core.KafkaTemplate;
+import org.springframework.kafka.support.SendResult;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
@@ -24,22 +30,48 @@ import software.amazon.awssdk.services.dynamodb.model.ScanRequest;
 @RestController 
 public class PagosControlador {
 
+
+    static final String TOPIC = "pagos";
+    private final KafkaTemplate<String, String> kafkaTemplate;
     private final String tabla= "pagos"; 
     private final DynamoDbClient dynamo;
     private final ObjectMapper objectMapper;
 
     private static final int MAX_LIMIT = 50;
 
-    public PagosControlador (ObjectMapper objectMapper,
+    public PagosControlador (KafkaTemplate<String, String> kafkaTemplate, ObjectMapper objectMapper,
         @Value ("${app.dynamodb.region}") String region
     ) {
         this.objectMapper= objectMapper;
         this.dynamo = DynamoDbClient.builder().region(Region.of(region)).build();
+        this.kafkaTemplate= kafkaTemplate;
     }
 
     @GetMapping("/health")
     public Map<String, String> health() {
         return Map.of("estado", "operacional");
+    }
+
+    @PostMapping  ("/registrar")
+    public Map<String, Object> registrarPago(@RequestParam(name = "monto", required = false) String monto) throws Exception {
+
+        // payload JSON con metadatos (formato acordado, ver README)
+        Map<String, String> payload = Map.of(
+                "monto", monto.toString(),
+                "origen", "citas",
+                "fecha", Instant.now().toString());
+        String json = objectMapper.writeValueAsString(payload);
+
+        // envio sincronico (con timeout) para poder responder con particion/offset
+        SendResult<String, String> result = kafkaTemplate.send(TOPIC, json).get(10, TimeUnit.SECONDS);
+
+        Map<String, Object> response = new LinkedHashMap<>();
+        response.put("status", "enviado");
+        response.put("topico", TOPIC);
+        response.put("particion", result.getRecordMetadata().partition());
+        response.put("offset", result.getRecordMetadata().offset());
+        response.put("monto", monto);
+        return response;
     }
 
     @GetMapping ("/listar")
@@ -70,8 +102,8 @@ public class PagosControlador {
 
     private Map<String, Object> toMap(Map<String, AttributeValue> item) {
         Map<String, Object> m = new LinkedHashMap<>();
-        m.put("pk", str(item, "PK"));
-        m.put("fecha", str(item, "fecha"));
+        m.put("pk", str(item, "id_pagos"));
+        m.put("fecha", str(item, "monto"));
         m.put("origen", str(item, "origen"));
         // "mensaje" es el JSON publicado por la api: se extrae el texto si se puede
         String raw = str(item, "mensaje");
