@@ -51,11 +51,9 @@ async function connectWithRetry(): Promise<void> {
             TableName: KAFKA_GROUP_ID, // tabla con el nombre del grupo (pagos/notificaciones/analiticas)
             Item: {
               id_pago : { S : pk },
-              //mensaje: { S: message.value.toString() },
               origen: { S: mensaje["origen"] },
               monto: { N: mensaje["monto"] },
-              pk : { N : "4" }
-              //fecha: { S: new Date().toISOString() },
+              fecha: { S: new Date().toISOString() },
             },
             ConditionExpression: "attribute_not_exists(id_pago)",
           };
