@@ -59,7 +59,7 @@ async function connectWithRetry(): Promise<void> {
             },
             ConditionExpression: "attribute_not_exists(id_pago)",
           };
-          console.log(params.Item);
+          console.log(message);
           try {
             await dynamoDBClient.send(new PutItemCommand(params));
             log(`guardado en dynamodb: tabla=${KAFKA_GROUP_ID} pk=${pk}`);
