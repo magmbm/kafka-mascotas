@@ -6,7 +6,7 @@ services:
   api:
     build:
       context: ./mascotas-kafka
-    image: proyecto-final/api:latest
+    image: proyecto-final/api:latesti
     container_name: api
     restart: unless-stopped
     ports:
