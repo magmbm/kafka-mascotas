@@ -36,6 +36,7 @@ jobs:
           AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
           AWS_SESSION_TOKEN: ${{ secrets.AWS_SESSION_TOKEN }}
           AWS_DEFAULT_REGION: ${{ secrets.AWS_REGION || 'us-east-1' }}
+          API_GATEWAY_SECRET: ${{ secrets.API_GATEWAY_SECRET }}
         uses: appleboy/ssh-action@v1.0.3
         with:
           host: ${{ steps.ec2.outputs.host || vars.TARGET_HOST_IP }}
@@ -44,7 +45,7 @@ jobs:
           port: 22
           # O.P No usar script_stop: el action inyecta un `; if ...; fi;` tras CADA línea,
           # lo que rompe bloques `case`/`if` y heredocs. `set -e` al inicio ya detiene ante errores.
-          envs: TARGET_HOST_IP,AWS_ACCESS_KEY_ID,AWS_SECRET_ACCESS_KEY,AWS_SESSION_TOKEN,AWS_DEFAULT_REGION
+          envs: TARGET_HOST_IP,AWS_ACCESS_KEY_ID,AWS_SECRET_ACCESS_KEY,AWS_SESSION_TOKEN,AWS_DEFAULT_REGION,API_GATEWAY_SECRET
           script: |
             set -e
 
@@ -96,4 +97,4 @@ jobs:
             #    vigentes viajan SSH -> sudo env -> compose -> contenedor.
             #    Si cambian (labrole), compose recrea la api con el token nuevo.
             cd /home/ec2-user
-            sudo env AWS_ACCESS_KEY_ID="$AWS_ACCESS_KEY_ID" AWS_SECRET_ACCESS_KEY="$AWS_SECRET_ACCESS_KEY" AWS_SESSION_TOKEN="$AWS_SESSION_TOKEN" AWS_DEFAULT_REGION="$AWS_DEFAULT_REGION" docker compose up -d --build
+            sudo env AWS_ACCESS_KEY_ID="$AWS_ACCESS_KEY_ID" AWS_SECRET_ACCESS_KEY="$AWS_SECRET_ACCESS_KEY" AWS_SESSION_TOKEN="$AWS_SESSION_TOKEN" AWS_DEFAULT_REGION="$AWS_DEFAULT_REGION" API_GATEWAY_SECRET="$API_GATEWAY_SECRET" docker compose up -d --build
