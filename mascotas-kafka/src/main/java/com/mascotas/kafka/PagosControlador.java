@@ -10,7 +10,10 @@ import java.time.Instant;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.mascotas.kafka.aws.LogsLambdaService;
+
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.http.ResponseEntity;
 import org.springframework.kafka.core.KafkaTemplate;
 import org.springframework.kafka.support.SendResult;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -32,6 +35,7 @@ public class PagosControlador {
 
 
     static final String TOPIC = "pagos";
+    private final LogsLambdaService logsLambdaService;
     private final KafkaTemplate<String, String> kafkaTemplate;
     private final String tabla= "pagos"; 
     private final DynamoDbClient dynamo;
@@ -39,12 +43,13 @@ public class PagosControlador {
 
     private static final int MAX_LIMIT = 50;
 
-    public PagosControlador (KafkaTemplate<String, String> kafkaTemplate, ObjectMapper objectMapper,
+    public PagosControlador (KafkaTemplate<String, String> kafkaTemplate, LogsLambdaService logsLambdaService, ObjectMapper objectMapper,
         @Value ("${app.dynamodb.region}") String region
     ) {
         this.objectMapper= objectMapper;
         this.dynamo = DynamoDbClient.builder().region(Region.of(region)).build();
         this.kafkaTemplate= kafkaTemplate;
+        this.logsLambdaService= logsLambdaService;
     }
 
     @GetMapping("/health")
@@ -73,6 +78,12 @@ public class PagosControlador {
         response.put("offset", result.getRecordMetadata().offset());
         response.put("monto", monto);
         return response;
+    }
+
+    @PostMapping ("/logs/registrar")
+    public ResponseEntity<String>registrarLog(@RequestBody String log) {
+        String respuestaJson= logsLambdaService.invokeCrud("POST", null, log);
+        return ResponseEntity.status(201).body(respuestaJson);
     }
 
     @GetMapping ("/listar")
