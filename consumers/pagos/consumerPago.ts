@@ -44,9 +44,10 @@ async function connectWithRetry(): Promise<void> {
               `partition=${partition} offset=${message.offset} ` +
               `mensaje=${message.value.toString()}`
           );
+
           const mensaje= JSON.parse(message.value.toString());
-          // O.P Persistencia idempotente: PK unica = topico-particion-offset.
           const pk = `${topic}-${partition}-${message.offset}`;
+
           const params = {
             TableName: KAFKA_GROUP_ID, // tabla con el nombre del grupo (pagos/notificaciones/analiticas)
             Item: {
