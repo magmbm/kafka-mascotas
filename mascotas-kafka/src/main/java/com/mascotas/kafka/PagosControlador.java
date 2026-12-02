@@ -83,6 +83,8 @@ public class PagosControlador {
     @PostMapping ("/logs/registrar")
     public ResponseEntity<String>registrarLog(@RequestBody String log) {
         String respuestaJson= logsLambdaService.invokeCrud("POST", null, log);
+        System.out.println("Respuesta: ");
+        System.out.println(respuestaJson);
         return ResponseEntity.status(201).body(respuestaJson);
     }
 
