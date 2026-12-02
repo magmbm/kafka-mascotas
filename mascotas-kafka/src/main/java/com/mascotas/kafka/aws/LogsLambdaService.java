@@ -68,9 +68,15 @@ public class LogsLambdaService {
         payload.put("queryStringParameters", queryStringParameters != null ? queryStringParameters : Collections.emptyMap());
 
         if (body != null) {
-            // Si ya es String, enviarlo tal cual; si es objeto, serializarlo
-            if (body instanceof String) {
-                payload.put("body", body);
+            // O.P La Lambda acepta body como objeto o string. Si llega un JSON string,
+            // se envia ya parseado como objeto para evitar dobles escapes y el JSON.parse del handler.
+            if (body instanceof String s) {
+                try {
+                    payload.put("body", objectMapper.readValue(s, Object.class));
+                } catch (JsonProcessingException e) {
+                    // Si no es JSON valido se envia tal cual; el controlador ya lo valida antes.
+                    payload.put("body", s);
+                }
             } else {
                 try {
                     payload.put("body", objectMapper.writeValueAsString(body));
@@ -86,6 +92,9 @@ public class LogsLambdaService {
         } catch (JsonProcessingException e) {
             throw new RuntimeException("Error serializando payload para Lambda", e);
         }
+
+        // O.P Log temporal para ver exactamente que recibe la Lambda.
+        System.out.println("[Lambda] function=" + functionName + " payload=" + payloadJson);
 
         InvokeRequest request = InvokeRequest.builder()
                 .functionName(functionName)

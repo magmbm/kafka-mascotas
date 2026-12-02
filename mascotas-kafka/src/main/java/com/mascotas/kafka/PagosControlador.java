@@ -8,11 +8,13 @@ import java.util.Map;
 import java.util.concurrent.TimeUnit;
 import java.time.Instant;
 
+import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.mascotas.kafka.aws.LogsLambdaService;
 
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.kafka.core.KafkaTemplate;
 import org.springframework.kafka.support.SendResult;
@@ -81,11 +83,45 @@ public class PagosControlador {
     }
 
     @PostMapping ("/logs/registrar")
-    public ResponseEntity<String>registrarLog(@RequestBody String log) {
-        String respuestaJson= logsLambdaService.invokeCrud("POST", null, log);
+    public ResponseEntity<String> registrarLog(@RequestBody String log) {
+        // O.P Validar que el body recibido sea un objeto JSON antes de invocar la Lambda.
+        try {
+            JsonNode bodyJson = objectMapper.readTree(log);
+            if (!bodyJson.isObject()) {
+                return ResponseEntity.badRequest()
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .body("{\"error\":\"El cuerpo de la peticion debe ser un objeto JSON\"}");
+            }
+        } catch (JsonProcessingException e) {
+            return ResponseEntity.badRequest()
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .body("{\"error\":\"El cuerpo de la peticion no contiene un JSON valido\"}");
+        }
+
+        String respuestaJson = logsLambdaService.invokeCrud("POST", null, log);
         System.out.println("Respuesta: ");
         System.out.println(respuestaJson);
-        return ResponseEntity.status(201).body(respuestaJson);
+
+        // O.P Propagar el statusCode/body que devuelve la Lambda (antes siempre era 201).
+        try {
+            JsonNode lambdaResponse = objectMapper.readTree(respuestaJson);
+            if (lambdaResponse.hasNonNull("statusCode")) {
+                int status = lambdaResponse.path("statusCode").asInt(201);
+                JsonNode bodyNode = lambdaResponse.get("body");
+                String body = bodyNode == null ? respuestaJson
+                        : bodyNode.isTextual() ? bodyNode.asText()
+                        : objectMapper.writeValueAsString(bodyNode);
+                return ResponseEntity.status(status)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .body(body);
+            }
+        } catch (JsonProcessingException ignored) {
+            // La Lambda no devolvio un JSON con statusCode; se responde tal cual.
+        }
+
+        return ResponseEntity.status(201)
+                .contentType(MediaType.APPLICATION_JSON)
+                .body(respuestaJson);
     }
 
     @GetMapping ("/listar")
