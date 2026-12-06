@@ -1,0 +1,14 @@
+{
+  // O.P Compila los .ts a ./js, que es la ruta que usa el CMD del Dockerfile.
+  "compilerOptions": {
+    "module": "commonjs",
+    "noImplicitAny": true,
+    "outDir": "./js",
+    // O.P TS7 no cargaba los tipos de Node automaticamente; los declara explicitamente.
+    "types": ["node"],
+    // O.P skipLibCheck evita fallos de tipos de dependencias con el compilador nativo TS7.
+    "skipLibCheck": true
+  },
+  // O.P Excluye tambien la salida generada para no recompilarla en builds posteriores.
+  "exclude": ["node_modules", "js"]
+}

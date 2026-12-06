@@ -1,0 +1,6 @@
+# O.P Evita copiar node_modules de macOS al build de Linux (binarios incompatibles).
+node_modules
+
+# O.P tsc regenera la salida dentro del contenedor, no hace falta arrastrarla del host.
+js
+npm-debug.log*
