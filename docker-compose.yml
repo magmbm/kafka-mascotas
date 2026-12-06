@@ -26,7 +26,6 @@ services:
       # Spring Boot relaxed binding -> app.dynamodb.region (sin tocar el codigo Java).
       APP_DYNAMODB_REGION: ${AWS_DEFAULT_REGION:-us-east-1}
 
-  # ---------------------------------------------------- consumers (Node + Express)
   # Cada uno consume el topico "pagos" con su PROPIO grupo (fan-out: reciben todos
   # una copia de cada mensaje). Ver README: "Mensajeria Kafka - diseno".
 #  consumer-analiticas:
