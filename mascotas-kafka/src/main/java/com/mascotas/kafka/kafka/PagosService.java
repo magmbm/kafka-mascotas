@@ -19,7 +19,7 @@ public class PagosService {
     private final String TOPIC= "pagos";
     private final ObjectMapper objectMapper;
 
-    public PagosService(KafkaTemplate kafkaTemplate, ObjectMapper objectMapper) {
+    public PagosService(KafkaTemplate<String, String> kafkaTemplate, ObjectMapper objectMapper) {
         this.kafkaTemplate= kafkaTemplate;
         this.objectMapper= objectMapper;
     }
