@@ -51,7 +51,7 @@ async function connectWithRetry(): Promise<void> {
             body: {
               id_pago: pk,
               origen: mensaje["origen"],
-              monto: mensaje["monto"],
+              monto: parseInt(mensaje["monto"]),
               fecha: new Date().toISOString(),
             },
           };
