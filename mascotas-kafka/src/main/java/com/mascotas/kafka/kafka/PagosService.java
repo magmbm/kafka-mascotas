@@ -55,10 +55,10 @@ public class PagosService {
 
     }
 
-    public Map<String, Object> registrarLogs(String logs) throws Exception {
+    public Map<String, Object> registrarLogs(String log) throws Exception {
         Map<String, String> payload = Map.of
             (
-                "logs", logs.toString()
+                "log", log.toString()
             );
         String json = objectMapper.writeValueAsString(payload);
         Map<String, Object> response = new LinkedHashMap<>();
@@ -71,7 +71,7 @@ public class PagosService {
             response.put("grupo", "logs");
             response.put("particion", result.getRecordMetadata().partition());
             response.put("offset", result.getRecordMetadata().offset());
-            response.put("logs", logs);
+            response.put("log", log);
 
             return response;
         } catch (Exception e) {
