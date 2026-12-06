@@ -28,30 +28,30 @@ services:
 
   # Cada uno consume el topico "pagos" con su PROPIO grupo (fan-out: reciben todos
   # una copia de cada mensaje). Ver README: "Mensajeria Kafka - diseno".
-#  consumer-analiticas:
-#    build:
-#      context: ./services/consumer-analiticas
-#    image: proyecto-final/consumer-analiticas:latest
-#    container_name: consumer-analiticas
-#    restart: unless-stopped
-#    depends_on:
-#      - kafka
-#    ports:
-#      - "8081:8081"
-#    environment:
-#      SERVICE_NAME: consumer-analiticas
-#      PORT: 8081
-#      KAFKA_BOOTSTRAP_SERVERS: kafka:9092
-#      KAFKA_GROUP_ID: analiticas
-#      KAFKA_TOPIC: pagos
-#      AWS_REGION: us-east-1
-#      AWS_DEFAULT_REGION: us-east-1
-#      # Credenciales AWS para DynamoDB (PutItem). En EC2 se exportan desde el host
-#      # en el paso de compose del deploy.sh; en local el default chain se usa.
-#      AWS_ACCESS_KEY_ID: ${AWS_ACCESS_KEY_ID:-}
-#      AWS_SECRET_ACCESS_KEY: ${AWS_SECRET_ACCESS_KEY:-}
-#      AWS_SESSION_TOKEN: ${AWS_SESSION_TOKEN:-}
-#
+  consumer-logs:
+    build:
+      context: ./consumers/logs
+    image: proyecto-final/consumer-logs:latest
+    container_name: consumer-logs
+    restart: unless-stopped
+    depends_on:
+      - kafka
+    ports:
+      - "8081:8081"
+    environment:
+      SERVICE_NAME: consumer-logs
+      PORT: 8081
+      KAFKA_BOOTSTRAP_SERVERS: kafka:9092
+      KAFKA_GROUP_ID: logs
+      KAFKA_TOPIC: pagos
+      AWS_REGION: us-east-1
+      AWS_DEFAULT_REGION: us-east-1
+      # Credenciales AWS para DynamoDB (PutItem). En EC2 se exportan desde el host
+      # en el paso de compose del deploy.sh; en local el default chain se usa.
+      AWS_ACCESS_KEY_ID: ${AWS_ACCESS_KEY_ID:-}
+      AWS_SECRET_ACCESS_KEY: ${AWS_SECRET_ACCESS_KEY:-}
+      AWS_SESSION_TOKEN: ${AWS_SESSION_TOKEN:-}
+
 #  consumer-notificaciones:
 #    build:
 #      context: ./services/consumer-notificaciones
@@ -73,7 +73,7 @@ services:
 #      AWS_ACCESS_KEY_ID: ${AWS_ACCESS_KEY_ID:-}
 #      AWS_SECRET_ACCESS_KEY: ${AWS_SECRET_ACCESS_KEY:-}
 #      AWS_SESSION_TOKEN: ${AWS_SESSION_TOKEN:-}
-#
+
   consumer-pagos:
     build:
       context: ./consumers/pagos
