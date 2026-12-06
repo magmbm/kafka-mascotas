@@ -91,6 +91,8 @@ services:
       KAFKA_BOOTSTRAP_SERVERS: kafka:9092
       KAFKA_GROUP_ID: pagos
       KAFKA_TOPIC: pagos
+      # O.P Funcion Lambda que reemplaza la escritura directa en DynamoDB.
+      LAMBDA_PAGOS: ${LAMBDA_PAGOS:-post_pagos}
       # O.P Pasa la region al SDK v3 de Node (antes usaba us-east-2 hardcodeado).
       AWS_REGION: us-east-1
       AWS_DEFAULT_REGION: us-east-1

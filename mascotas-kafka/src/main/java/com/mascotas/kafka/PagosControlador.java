@@ -11,7 +11,7 @@ import java.time.Instant;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.mascotas.kafka.aws.LogsLambdaService;
+import com.mascotas.kafka.kafka.PagosService;
 
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.MediaType;
@@ -37,7 +37,7 @@ public class PagosControlador {
 
 
     static final String TOPIC = "pagos";
-    private final LogsLambdaService logsLambdaService;
+    private final PagosService pagosService;
     private final KafkaTemplate<String, String> kafkaTemplate;
     private final String tabla= "pagos"; 
     private final DynamoDbClient dynamo;
@@ -45,13 +45,13 @@ public class PagosControlador {
 
     private static final int MAX_LIMIT = 50;
 
-    public PagosControlador (KafkaTemplate<String, String> kafkaTemplate, LogsLambdaService logsLambdaService, ObjectMapper objectMapper,
+    public PagosControlador (KafkaTemplate<String, String> kafkaTemplate, ObjectMapper objectMapper, PagosService pagosService,
         @Value ("${app.dynamodb.region}") String region
     ) {
         this.objectMapper= objectMapper;
         this.dynamo = DynamoDbClient.builder().region(Region.of(region)).build();
         this.kafkaTemplate= kafkaTemplate;
-        this.logsLambdaService= logsLambdaService;
+        this.pagosService= pagosService;
     }
 
     @GetMapping("/health")
@@ -60,37 +60,28 @@ public class PagosControlador {
     }
 
     @PostMapping  ("/registrar")
-    public Map<String, Object> registrarPago(@RequestParam(name = "monto", required = false) String monto) throws Exception {
-
-        // payload JSON con metadatos (formato acordado, ver README)
-        Map<String, String> payload = Map.of(
-                "id_pago", "pagoID",
-                "monto", monto.toString(),
-                "origen", "citas",
-                "fecha", Instant.now().toString());
-        String json = objectMapper.writeValueAsString(payload);
-
-        // envio sincronico (con timeout) para poder responder con particion/offset
-        SendResult<String, String> result = kafkaTemplate.send(TOPIC, json).get(10, TimeUnit.SECONDS);
-
-        Map<String, Object> response = new LinkedHashMap<>();
-        response.put("status", "enviado");
-        response.put("topico", TOPIC);
-        response.put("particion", result.getRecordMetadata().partition());
-        response.put("offset", result.getRecordMetadata().offset());
-        response.put("monto", monto);
-        return response;
+    public Map<String, Object> registrarPago(@RequestParam(name = "monto", required = true) String monto) throws Exception {
+        return pagosService.registrarPago(monto);
     }
 
+    /*
     @PostMapping ("/logs/registrar")
     public ResponseEntity<String> registrarLog(@RequestBody String log) {
-        // O.P Validar que el body recibido sea un objeto JSON antes de invocar la Lambda.
+        // O.P Validar que el body recibido sea un objeto JSON con el campo logs (string).
+        System.out.println(log);
         try {
             JsonNode bodyJson = objectMapper.readTree(log);
             if (!bodyJson.isObject()) {
                 return ResponseEntity.badRequest()
                         .contentType(MediaType.APPLICATION_JSON)
                         .body("{\"error\":\"El cuerpo de la peticion debe ser un objeto JSON\"}");
+            }
+
+            JsonNode logsNode = bodyJson.get("logs");
+            if (logsNode == null || !logsNode.isTextual()) {
+                return ResponseEntity.badRequest()
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .body("{\"error\":\"El campo 'logs' es obligatorio y debe ser un string\"}");
             }
         } catch (JsonProcessingException e) {
             return ResponseEntity.badRequest()
@@ -123,6 +114,8 @@ public class PagosControlador {
                 .contentType(MediaType.APPLICATION_JSON)
                 .body(respuestaJson);
     }
+
+    */
 
     @GetMapping ("/listar")
     public Map<String, Object> mensajes(@RequestParam (defaultValue = "10") int limit) {

@@ -3,16 +3,13 @@ export {};
 
 // O.P Lee la configuracion de las variables del compose en vez de tenerla hardcodeada.
 const { Kafka } = require("kafkajs");
-const { DynamoDBClient, PutItemCommand } = require("@aws-sdk/client-dynamodb");
+// O.P La conexion con AWS ahora vive en su propio directorio (lambda/) y se hace via Lambda.
+const { invokeLambda, getLambdaFunctionName } = require("./lambda/lambdaClient.js");
 
 const SERVICE_NAME = process.env.SERVICE_NAME || "consumer-pagos";
 const KAFKA_BOOTSTRAP_SERVERS = process.env.KAFKA_BOOTSTRAP_SERVERS || "kafka:9092";
 const KAFKA_GROUP_ID = process.env.KAFKA_GROUP_ID || "pagos";
 const KAFKA_TOPIC = process.env.KAFKA_TOPIC || "pagos";
-// O.P Alinea la region con la API (us-east-1); antes estaba fija en us-east-2.
-const AWS_REGION = process.env.AWS_REGION || process.env.AWS_DEFAULT_REGION || "us-east-1";
-
-const dynamoDBClient = new DynamoDBClient({ region: AWS_REGION });
 
 // O.P Publica el estado del consumidor para el endpoint /health.
 let estadoKafka = "desconectado";
@@ -48,26 +45,30 @@ async function connectWithRetry(): Promise<void> {
           const mensaje= JSON.parse(message.value.toString());
           const pk = `${topic}-${partition}-${message.offset}`;
 
-          const params = {
-            TableName: KAFKA_GROUP_ID, // tabla con el nombre del grupo (pagos/notificaciones/analiticas)
-            Item: {
-              id_pago : { S : pk },
-              origen: { S: mensaje["origen"] },
-              monto: { N: mensaje["monto"] },
-              fecha: { S: new Date().toISOString() },
-            },
-            ConditionExpression: "attribute_not_exists(id_pago)",
+          // O.P Arma el mismo payload que antes se guardaba en DynamoDB y lo envia a la Lambda.
+          const payload = {
+            id_pago: pk,
+            origen: mensaje["origen"],
+            monto: mensaje["monto"],
+            fecha: new Date().toISOString(),
           };
-          console.log(params);
+          console.log(payload);
           try {
-            await dynamoDBClient.send(new PutItemCommand(params));
-            log(`guardado en dynamodb: tabla=${KAFKA_GROUP_ID} pk=${pk}`);
-          } catch (err: any) {
-            if (err.name === "ConditionalCheckFailedException") {
-              log(`duplicado ignorado (idempotente): pk=${pk}`);
+            const resultado = await invokeLambda(payload);
+            if (resultado.ok) {
+              log(
+                `lambda invocada: funcion=${getLambdaFunctionName()} pk=${pk} ` +
+                  `respuesta=${JSON.stringify(resultado.response)}`
+              );
             } else {
-              log(`error al guardar en dynamodb: ${err.message || err}`);
+              // O.P La Lambda respondio con FunctionError; se registra para no perder el mensaje de vista.
+              log(`error de la lambda: funcion=${getLambdaFunctionName()} pk=${pk} ${resultado.error}`);
             }
+          } catch (err: any) {
+            log(
+              `error al invocar la lambda: funcion=${getLambdaFunctionName()} ` +
+                `pk=${pk} ${err.message || err}`
+            );
           }
         },
       });
