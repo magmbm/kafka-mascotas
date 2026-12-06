@@ -1,4 +1,4 @@
-package com.mascotas.kafka;
+package com.mascotas.kafka.config;
 
 
 import org.springframework.context.annotation.Bean;
