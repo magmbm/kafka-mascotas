@@ -45,12 +45,15 @@ async function connectWithRetry(): Promise<void> {
           const mensaje= JSON.parse(message.value.toString());
           const pk = `${topic}-${partition}-${message.offset}`;
 
-          // O.P Arma el mismo payload que antes se guardaba en DynamoDB y lo envia a la Lambda.
+          // O.P El payload deja explicito el metodo HTTP y agrupa los datos en el body.
           const payload = {
-            id_pago: pk,
-            origen: mensaje["origen"],
-            monto: mensaje["monto"],
-            fecha: new Date().toISOString(),
+            method: "POST",
+            body: {
+              id_pago: pk,
+              origen: mensaje["origen"],
+              monto: mensaje["monto"],
+              fecha: new Date().toISOString(),
+            },
           };
           console.log(payload);
           try {
