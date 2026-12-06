@@ -39,6 +39,7 @@ public class PagosService {
 
             response.put("status", "enviado");
             response.put("topico", TOPIC);
+            response.put("grupo", "pagos");
             response.put("particion", result.getRecordMetadata().partition());
             response.put("offset", result.getRecordMetadata().offset());
             response.put("monto", monto);
@@ -47,6 +48,36 @@ public class PagosService {
         } catch (Exception e) {
             response.put("status" , "error durante el envio");
             response.put("topico", TOPIC);
+            response.put("grupo", "pagos");
+
+            return response;
+        }
+
+    }
+
+    public Map<String, Object> registrarLogs(String logs) throws Exception {
+        Map<String, String> payload = Map.of
+            (
+                "logs", logs.toString()
+            );
+        String json = objectMapper.writeValueAsString(payload);
+        Map<String, Object> response = new LinkedHashMap<>();
+
+        try {
+            SendResult<String, String> result = kafkaTemplate.send(TOPIC, json).get(10, TimeUnit.SECONDS);
+
+            response.put("status", "enviado");
+            response.put("topico", TOPIC);
+            response.put("grupo", "logs");
+            response.put("particion", result.getRecordMetadata().partition());
+            response.put("offset", result.getRecordMetadata().offset());
+            response.put("logs", logs);
+
+            return response;
+        } catch (Exception e) {
+            response.put("status" , "error durante el envio");
+            response.put("topico", TOPIC);
+            response.put("grupo", "logs");
 
             return response;
         }

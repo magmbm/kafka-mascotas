@@ -64,9 +64,11 @@ public class PagosControlador {
         return pagosService.registrarPago(monto);
     }
 
-    /*
     @PostMapping ("/logs/registrar")
-    public ResponseEntity<String> registrarLog(@RequestBody String log) {
+    public Map<String, Object> registrarLog(@RequestBody String log) throws Exception {
+        return pagosService.registrarLogs(log);
+    }
+        /*
         // O.P Validar que el body recibido sea un objeto JSON con el campo logs (string).
         System.out.println(log);
         try {
